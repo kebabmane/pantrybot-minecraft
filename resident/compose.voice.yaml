@@ -1,0 +1,57 @@
+# Opt in alongside compose.yaml. The image must be built/reviewed before activation.
+services:
+  agent:
+    environment:
+      PANTRY_VOICE_SOCKET: /voice/agent.sock
+      PANTRY_VOICE_PLAYERS: ${PANTRY_VOICE_PLAYERS:?Comma-separated Minecraft names from voice.json}
+    volumes:
+      - /run/pantrybot-example-voice-socket:/voice
+  voice:
+    profiles: [voice]
+    image: ${PANTRY_VOICE_IMAGE:?Set the reviewed immutable voice image ID}
+    pull_policy: never
+    user: "996:988"
+    init: true
+    restart: "no"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    environment:
+      OPENAI_API_KEY_FILE: /run/voice-secrets/openai-key
+      PANTRY_VOICE_IDENTITIES: /identities/family.json
+    volumes:
+      - /var/lib/pantrybot-example/voice:/config:ro
+      - /run/pantrybot-example-voice:/run/voice-secrets:ro
+      - /run/pantrybot-example-voice-socket:/voice
+      - /var/lib/pantrybot-example/voice-identities:/identities
+      - voice-status:/voice-status
+    tmpfs: ["/tmp:rw,nosuid,nodev,size=16m"]
+    # Internet-facing audio gets its own egress network: it must not reach the relay on
+    # the model network. The private Unix socket is its only path to the agent.
+    networks: [voice]
+    depends_on:
+      agent:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "import json,time; s=json.load(open('/tmp/health.json')); assert time.time()-s['at']<15 and s['mumble'] and s['agent']"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    stop_grace_period: 10s
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "2"}
+
+networks:
+  voice:
+    external: true
+    name: minecraft-agent-voice
+
+volumes:
+  voice-status:
+    name: pantrybot-voice-status

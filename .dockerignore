@@ -1,0 +1,12 @@
+.git
+**/.git
+**/node_modules
+**/.hermes
+**/.env
+**/.env.*
+**/__pycache__
+**/*.log
+**/*-state
+**/*-world
+**/secrets
+**/world

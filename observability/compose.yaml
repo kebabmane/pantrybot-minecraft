@@ -1,0 +1,72 @@
+name: pantrybot-observability
+services:
+  collector:
+    image: ${PANTRYBOT_OBSERVABILITY_IMAGE:?Build and pin the reviewed image ID before starting}
+    pull_policy: never
+    command: ["python", "/app/server.py", "collect"]
+    environment:
+      OBS_BOTS: '[{"name":"PantryBot","state":"/state","audit":"/audit"},{"name":"QuarryBot","state":"/state-quarry","audit":"/audit-quarry"},{"name":"FarmBot","state":"/state-farm","audit":"/audit-farm"},{"name":"GuardBot","state":"/state-guard","audit":"/audit-guard"}]'
+    user: "996:988"
+    read_only: true
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    # Two bots' parsed log tails plus the board copy on tmpfs.
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    pids_limit: 32
+    restart: unless-stopped
+    # Private scratch for the work-board copy; raw board titles never reach the shared projection.
+    tmpfs: ["/tmp:rw,nosuid,nodev,size=16m"]
+    volumes:
+      # Directory mounts follow atomic renames/rotation; collector opens only
+      # the known allowlisted paths. Raw state never enters the web container.
+      - /var/lib/pantrybot-example/state/PantryBot:/state:ro
+      - /var/lib/pantrybot-example/observability:/audit:ro
+      # The other household bots and the shared work board; missing sources show as unknown.
+      - /var/lib/pantrybot-example/state/QuarryBot:/state-quarry:ro
+      - /var/lib/pantrybot-example/observability-quarry:/audit-quarry:ro
+      - /var/lib/pantrybot-example/state/FarmBot:/state-farm:ro
+      - /var/lib/pantrybot-example/observability-farm:/audit-farm:ro
+      - /var/lib/pantrybot-example/state/GuardBot:/state-guard:ro
+      - /var/lib/pantrybot-example/observability-guard:/audit-guard:ro
+      - /var/lib/pantrybot-example/state/board:/board:ro
+      - voice-status:/voice-status:ro
+      - projection:/projection:rw
+    logging:
+      driver: json-file
+      options: {max-size: "2m", max-file: "2"}
+  web:
+    image: ${PANTRYBOT_OBSERVABILITY_IMAGE:?Build and pin the reviewed image ID before starting}
+    pull_policy: never
+    environment:
+      OBS_BOTS: '[{"name":"PantryBot","state":"/state","audit":"/audit"},{"name":"QuarryBot","state":"/state-quarry","audit":"/audit-quarry"},{"name":"FarmBot","state":"/state-farm","audit":"/audit-farm"},{"name":"GuardBot","state":"/state-guard","audit":"/audit-guard"}]'
+    user: "996:988"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    pids_limit: 32
+    # Local operator preview only. For private family access, put an authenticated
+    # HTTPS/Tailscale ingress in front after an independent deployment review.
+    ports: ["127.0.0.1:18967:8080"]
+    restart: unless-stopped
+    volumes:
+      - projection:/projection:ro
+    # Docker internal networks do not forward published loopback ports on this host.
+    # This network is solely for the loopback-bound, unauthenticated local preview.
+    networks: [preview]
+    logging:
+      driver: json-file
+      options: {max-size: "2m", max-file: "2"}
+networks:
+  preview:
+volumes:
+  voice-status:
+    name: pantrybot-voice-status
+  projection:

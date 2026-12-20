@@ -1,0 +1,17 @@
+{
+  "host": "mumble.example.com",
+  "port": 64738,
+  "username": "PantryBot",
+  "channel": [],
+  "reply_mode": "whisper",
+  "listen": "channel",
+  "users": {},
+  "enroll": {"alex": "AlexCraft", "sam": "SamBuilds"},
+  "cert_file": "/run/voice-secrets/mumble-cert.pem",
+  "key_file": "/run/voice-secrets/mumble-key.pem",
+  "transcription_model": "gpt-transcribe",
+  "speech_model": "gpt-4o-mini-tts",
+  "voice": "cedar",
+  "input_seconds_per_hour": 1200,
+  "output_characters_per_hour": 12000
+}

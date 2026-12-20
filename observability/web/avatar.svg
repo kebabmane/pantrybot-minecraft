@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges" role="img" aria-label="PantryBot">
+  <title>PantryBot</title>
+  <!-- Antenna with a warm beacon -->
+  <rect x="7" y="1" width="2" height="2" fill="#2c5a3d"/>
+  <rect x="6" y="0" width="4" height="1" fill="#f2b84b"/>
+  <rect x="7" y="0" width="2" height="1" fill="#ffd98a"/>
+  <!-- Head: outline, face, shading -->
+  <rect x="2" y="3" width="12" height="9" fill="#1d3a29"/>
+  <rect x="3" y="4" width="10" height="7" fill="#5fbf86"/>
+  <rect x="3" y="4" width="10" height="1" fill="#86d9a5"/>
+  <rect x="3" y="10" width="10" height="1" fill="#479a69"/>
+  <!-- Ear bolts -->
+  <rect x="1" y="6" width="1" height="3" fill="#2c5a3d"/>
+  <rect x="14" y="6" width="1" height="3" fill="#2c5a3d"/>
+  <!-- Visor and glowing eyes -->
+  <rect x="4" y="5" width="8" height="3" fill="#10241a"/>
+  <rect x="5" y="6" width="2" height="1" fill="#a6f5d2"/>
+  <rect x="9" y="6" width="2" height="1" fill="#a6f5d2"/>
+  <!-- Smile and cheeks -->
+  <rect x="6" y="9" width="4" height="1" fill="#1d3a29"/>
+  <rect x="5" y="8" width="1" height="1" fill="#1d3a29"/>
+  <rect x="10" y="8" width="1" height="1" fill="#1d3a29"/>
+  <rect x="4" y="9" width="1" height="1" fill="#f19a8e"/>
+  <rect x="11" y="9" width="1" height="1" fill="#f19a8e"/>
+  <!-- Pantry jar held below: lid, glass, honey -->
+  <rect x="5" y="12" width="6" height="1" fill="#7a4b22"/>
+  <rect x="4" y="13" width="8" height="3" fill="#1d3a29"/>
+  <rect x="5" y="13" width="6" height="2" fill="#f2b84b"/>
+  <rect x="5" y="13" width="1" height="2" fill="#ffd98a"/>
+  <rect x="7" y="13" width="2" height="1" fill="#fff1cf"/>
+</svg>

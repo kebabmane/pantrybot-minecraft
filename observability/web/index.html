@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Household bots · Observatory</title>
+<link rel="icon" href="/avatar.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<main class="shell">
+  <header>
+    <div class="brand">
+      <img class="mark" src="/avatar.svg" alt="" width="40" height="40">
+      <div><div class="eyebrow">FAMILY / MINECRAFT</div><h1><span id="bot-title">PantryBot</span> <span>dashboard</span></h1></div>
+    </div>
+    <div id="fresh" class="fresh">Connecting…</div>
+  </header>
+
+  <div class="toolbar"><nav aria-label="Dashboard sections"><button data-page="overview" aria-pressed="true">Overview</button><button data-page="pantry" aria-pressed="false">Pantry</button><button data-page="activity" aria-pressed="false">Activity</button><button data-page="diagnostics" aria-pressed="false">Diagnostics</button></nav>    <label class="window">TIME WINDOW <select id="window" aria-label="Time window"><option value="1">Past hour</option><option value="6">Past 6 hours</option><option value="24" selected>Past 24 hours</option><option value="72">Past 72 hours</option></select></label></div>
+  <p class="scope note">Current status is live. The time window applies to results, activity and diagnostic totals.</p>
+  <section class="panel household" aria-labelledby="team-title">
+    <div class="panel-head"><div><div class="eyebrow">HOUSEHOLD · ALL BOTS</div><h2 id="team-title">The team</h2></div><span class="subtle" id="team-cost">Cost unknown</span></div>
+    <p id="team-fresh" class="note">Waiting for team status</p><label class="mobile-bot-picker">Viewing bot <select id="bot-picker" aria-label="Choose a bot"></select></label><div id="team" class="team" role="group" aria-label="Choose which bot to show below"></div>
+
+  </section>
+
+  <p id="attention" class="attention" role="status" hidden></p>
+  <section class="hero" id="hero" aria-label="PantryBot right now">
+    <img class="portrait" id="portrait" src="/avatar.svg" alt="PantryBot" width="148" height="148">
+    <div class="hero-main">
+      <div class="eyebrow">RIGHT NOW</div>
+      <h2 id="headline">Checking in…</h2>
+      <p id="subline">Reading the latest signals.</p>
+      <div class="meters" aria-label="Health and food">
+        <div class="meter"><span class="label">HEALTH</span><div class="track" aria-hidden="true"><div class="fill health" id="health-bar"></div></div><strong id="health">—</strong></div>
+        <div class="meter"><span class="label">FOOD</span><div class="track" aria-hidden="true"><div class="fill food" id="food-bar"></div></div><strong id="food">—</strong></div>
+      </div>
+    </div>
+    <dl class="facts">
+      <div><dt>Family online</dt><dd id="humans">Unknown</dd><small id="presence-age">Client tab list · no sample</small></div>
+      <div><dt>Current job</dt><dd id="goal">—</dd><small id="queued">Goal text stays private</small></div>
+      <div><dt>Idle check-ins today</dt><dd id="checkins">—</dd><small>Rolling 24 hours</small></div>
+      <div><dt>Home</dt><dd id="home">—</dd><small id="state-age">No status timestamp</small></div>
+    </dl>
+  </section>
+
+  <section class="panel voice-panel" data-view="overview" aria-labelledby="voice-title"><div class="panel-head"><h2 id="voice-title">Voice connection</h2><span id="voice-fresh" class="subtle">Waiting for voice status</span></div><p id="voice-state" class="body-copy">Checking Mumble…</p><p id="voice-request" class="note"></p></section>
+  <section class="companion-grid" aria-label="Work and evidence">
+    <article class="panel job-panel" data-view="overview">
+      <div class="eyebrow">CURRENT TASK</div><h2 id="job-summary">Waiting for a published update</h2>
+      <p id="job-reason" class="body-copy">The bot writes these notes for the family; chat messages are not shown here.</p>
+      <dl class="decision"><div><dt>Next step</dt><dd id="job-next">Unknown</dd></div><div><dt>Check again</dt><dd id="job-reconsider">Not stated</dd></div></dl>
+      <p class="note" id="job-stamp">A model-written plan is an intention, not proof of completion.</p>
+    <details class="runtime-detail"><summary>Runtime and recovery details</summary>
+      <div class="eyebrow">ACTUAL RUNTIME</div><h2 id="execution-title">Unknown</h2><p class="body-copy" id="execution-detail">Waiting for current signals.</p>
+      <dl class="decision"><div><dt>Next wake</dt><dd id="next-wake">Unknown</dd></div><div><dt>Last action problem</dt><dd id="last-problem">None recorded</dd></div></dl>
+      <p class="note">An intentional wait, a player pause and an execution failure are different states. Past failures can remain here after recovery.</p>
+    </details>
+    </article>
+    <article class="panel reserves-panel" data-view="pantry" hidden>
+      <div class="eyebrow">LAST OBSERVED STOCK · NOT HUNGER</div><h2>What is in the pantry?</h2>
+      <div class="reserve-totals"><div><strong id="stored-food">Unknown</strong><span>ready-to-eat items stored</span></div><div><strong id="carried-food">Unknown</strong><span>ready-to-eat items carried</span></div></div>
+      <p class="note" id="reserve-age">No container observations yet.</p><div id="reserves-table" class="stock-table"></div><div id="stores"></div>
+      <p class="note">Containers are snapshots, not live counts. Other players may change them. Raw ingredients and tools appear in the item table; untracked stores are unknown.</p>
+    </article>
+    <article class="panel digest-panel" data-view="overview">
+      <div class="eyebrow">RESULTS · NOT JUST ACTIVITY</div><h2>Progress since your last visit</h2>
+      <div class="tabs" role="group" aria-label="Progress period"><button id="digest-visit" aria-pressed="true">Since last visit</button><button id="digest-window" aria-pressed="false">Selected time window</button></div>
+      <p id="digest-period" class="note"></p><div id="digest" class="digest-list" aria-live="polite"></div>
+    </article>
+    <article class="panel route-panel" data-view="activity" hidden>
+      <div class="panel-head"><div><div class="eyebrow">VISITED PLACES · RELATIVE TO HOME</div><h2>Exploration and return routes</h2></div><span id="route-count" class="subtle"></span></div>
+      <div id="route-map"></div><label class="route-scrub">Explore movement samples <input id="route-scrub" type="range" min="0" max="0" value="0" aria-label="Movement sample"></label><p id="route-selection" class="note" aria-live="polite"></p>
+      <p class="note">Home is the origin; absolute world coordinates stay private. The background is unknown terrain. Dotted lines connect observations, not proven walkable paths; gaps are left disconnected. Failed approaches are marked in red.</p>
+      <details class="table-view"><summary>Movement samples as a table</summary><div id="route-table"></div></details>
+    </article>
+  </section>
+
+  <section class="panel moments" data-view="overview" aria-labelledby="moments-title">
+    <div class="panel-head">
+      <div><div class="eyebrow" id="moments-eyebrow">THROUGH PANTRYBOT'S EYES</div><h2 id="moments-title">Moments</h2></div>
+      <span class="subtle" id="moments-fresh">Waiting for screenshots</span><span class="subtle" id="moments-count">—</span>
+    </div>
+    <div id="gallery" class="gallery"></div><button id="more-moments" class="more-moments" hidden>Show more screenshots</button>
+    <p class="note">First-person screenshots taken at important moments: finished jobs, home, stops, trouble and progress while working. The renderer is approximate; blocks newer than its textures show as air.</p>
+  </section>
+
+  <section class="panel work-board" data-view="overview">    <div class="board-head"><h3>Shared work board</h3><span class="subtle" id="board-summary">Unknown</span></div>
+    <div id="board" class="stock-table"></div>
+    <p class="note">Jobs the bots post for each other. Titles and notes stay private: only the item, the amount and which bot did what are shown. "Done" is the bot's own report; check the pantry for the result.</p>
+  </section>
+
+  <section class="intro" data-view="activity" hidden>
+    <div><div class="eyebrow">READ-ONLY / LIVE SIGNALS</div><h2>What's the bot been doing?</h2><p>Actions, decisions and model receipts, without chat contents or controls.</p></div>
+
+  </section>
+
+  <section class="insights" data-view="diagnostics" hidden id="insights" aria-label="How PantryBot is doing in this window">
+    <article><span class="label">REPLIES TO FAMILY</span><strong id="reply-median">—</strong><small id="reply-detail">Typical time to answer a message</small></article>
+    <article><span class="label">THINKING SPEED</span><strong id="think-median">—</strong><small id="think-detail">Typical model response</small></article>
+    <article><span class="label">SAFETY</span><strong id="deaths">—</strong><small id="safety-detail">Deaths in this window</small></article>
+    <article><span class="label">FAMILY ONLINE</span><strong id="online-time">—</strong><small id="online-detail">Time with family in the game</small></article>
+  </section>
+
+  <section class="stats" data-view="diagnostics" hidden aria-label="Window totals">
+    <article><span class="label">ACTIONS</span><strong id="actions">—</strong><small id="action-failures">—</small></article>
+    <article><span class="label">MODEL RECEIPTS</span><strong id="calls">—</strong><small>Completed receipts</small></article>
+    <article><span class="label">CYCLES</span><strong id="cycles">—</strong><small id="cycle-failures">—</small></article>
+    <article><span class="label">RELAY FAILURES</span><strong id="relay-failures">—</strong><small>Observed failures only</small></article>
+  </section>
+
+  <section class="panel cost-panel" data-view="diagnostics" hidden aria-labelledby="cost-title">
+    <div><div class="eyebrow">SELECTED TIME WINDOW · USD</div><h2 id="cost-title">Estimated token cost</h2><strong id="token-cost" class="cost-total">Unknown</strong><p id="cost-coverage" class="note">Waiting for token receipts.</p></div>
+    <div><p class="note">Standard API equivalent using the dated rates below, not your Codex subscription bill. Completed receipts only. Missing usage is left unpriced.</p><details class="table-view"><summary>Rates and assumptions</summary><p class="note" id="cost-basis"></p><p class="note">Cached input is included in input and charged at its discounted rate. Requests over 272,000 input tokens use 2× input/cache and 1.5× output rates for the whole request. Reasoning tokens are already included in output.</p><div id="cost-rates"></div><p class="note">Cache-write surcharges, processing-tier and regional adjustments, tool fees, voice and taxes are excluded. Old receipts are valued at these rates; this is not an invoice.</p><a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener noreferrer">Official OpenAI pricing</a></details></div>
+  </section>
+
+  <section class="charts" data-view="diagnostics" hidden aria-label="Hourly activity">
+    <figure class="panel chart"><figcaption><div class="eyebrow">PER HOUR</div><h2>Game actions</h2></figcaption><div class="plot" id="chart-actions"></div></figure>
+    <figure class="panel chart"><figcaption><div class="eyebrow">PER HOUR</div><h2>Model calls</h2></figcaption><div class="plot" id="chart-calls"></div></figure>
+  </section>
+
+  <div class="grid">
+    <section class="panel timeline" data-view="activity" hidden>
+      <div class="panel-head"><div><div class="eyebrow">EVENT STREAM</div><h2>Action timeline</h2></div><span class="subtle">Latest 180</span></div>
+      <div class="tabs" role="group" aria-label="Timeline filter"><button data-filter="all" aria-pressed="true">All</button><button data-filter="tool" aria-pressed="false">Actions</button><button data-filter="model" aria-pressed="false">Models</button><button data-filter="failure" aria-pressed="false">Failures</button></div>
+      <div id="timeline" class="rows" aria-live="polite"></div>
+    </section>
+    <aside data-view="diagnostics" hidden>
+      <section class="panel models"><div class="eyebrow">MODEL RECEIPTS</div><h2>Usage by model &amp; lane</h2><div id="models"></div><p class="note">Per-model amounts use the same API-equivalent estimate. Cached input is part of input, not additional tokens. Missing usage is unknown, not zero.</p></section>
+      <section class="panel presence"><div class="eyebrow">HUMAN PRESENCE</div><h2>Family visits</h2><p class="note" id="presence-summary"></p><div id="presence"></div><p class="note">Passive client tab-list count (self excluded), not an authoritative server census. Gaps and unsynced periods remain unknown; visits end after 90 seconds without a sample.</p></section>
+      <section class="panel coverage"><div class="eyebrow">DATA QUALITY</div><h2>What we can see</h2><p id="coverage"></p><p>No shared ID between model responses and game actions: events are shown side by side, never attributed to one another. The token estimate does not infer subscription charges.</p></section>
+    </aside>
+  </div>
+  <footer>Private observability · read-only projection · refreshes every 15 seconds</footer>
+</main>
+<dialog id="viewer" aria-label="Screenshot">
+  <button class="close" id="viewer-close" aria-label="Close">×</button>
+  <img id="viewer-img" alt="">
+  <p id="viewer-caption"></p>
+</dialog>
+</body>
+</html>

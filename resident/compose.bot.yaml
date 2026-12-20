@@ -1,0 +1,91 @@
+# Template for each additional household bot (QuarryBot, FarmBot, GuardBot...), one Compose project per bot:
+#   docker compose -p minecraft-bot-<slug> --env-file release.env --env-file bots/<slug>.env -f compose.bot.yaml up
+# bots/<slug>.env sets BOT_NAME (Minecraft name) and BOT_SLUG (short lowercase id). Each bot gets its own relay,
+# reached on the shared network only by its unique alias <slug>-relay, so plan/act routing and request queues
+# stay separate. PantryBot keeps compose.yaml (and the voice overlay).
+services:
+  bot-relay:
+    image: python@sha256:e32be0e55814a08977501ca863271d9bd02443710db8f2afaf8372e2c4508530
+    container_name: minecraft-${BOT_SLUG:?}-relay
+    command: [python, /app/broker.py]
+    user: "996:988"
+    init: true
+    restart: "no"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    dns: ["${PANTRYBOT_DNS:?Set PANTRYBOT_DNS to the private DNS resolver for the relay}"]
+    environment:
+      LUNA_RELAY_PROFILE: persistent
+      MINECRAFT_OPENAI_MODEL: gpt-6.1-terra
+      MINECRAFT_OPENAI_ADAPTIVE: "true"
+      MINECRAFT_OPENAI_LANES: '{"plan":{"model":"gpt-6.1-terra","reasoning":"medium","max_output_tokens":4096},"act":{"model":"gpt-6.1-terra","reasoning":"medium","max_output_tokens":2048}}'
+      OBS_AUDIT_ENABLED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    tmpfs: ["/tmp:rw,nosuid,nodev,size=32m"]
+    volumes:
+      - /var/lib/pantrybot-example/relay:/app:ro
+      - /run/pantrybot-example-relay:/run/relay:ro
+      - /var/lib/pantrybot-example/observability-${BOT_SLUG}:/audit
+    networks:
+      resident:
+        aliases: ["${BOT_SLUG}-relay"]
+      model: {}
+    stop_grace_period: 10s
+    healthcheck:
+      test: [CMD, python, -c, "import json,urllib.request; c=json.load(open('/run/relay/credential.json')); r=urllib.request.Request('http://127.0.0.1:8080/health',headers={'Authorization':'Bearer '+c['client_token']}); assert urllib.request.urlopen(r,timeout=70).status==200"]
+      interval: 20s
+      timeout: 75s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+  bot-agent:
+    image: ${MINECRAFT_AGENT_IMAGE:?Set the reviewed immutable resident image}
+    pull_policy: never
+    container_name: minecraft-${BOT_SLUG}-agent
+    user: "996:988"
+    init: true
+    restart: "no"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+    memswap_limit: 2g
+    cpus: 2
+    pids_limit: 256
+    environment:
+      HOME: /tmp
+      AGENT_EXPERIENCE_SHADOW: "1"
+    env_file: [/var/lib/pantrybot-example/secrets/agent.env]
+    tmpfs: ["/tmp:rw,nosuid,nodev,size=256m"]
+    volumes:
+      - /var/lib/pantrybot-example/state:/state
+      - /var/lib/pantrybot-example/bots/${BOT_SLUG}.json:/config/agent.json:ro
+    networks: [resident]
+    stop_grace_period: 30s
+    depends_on:
+      bot-relay:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "const fs=require('fs'); if(Date.now()-fs.statSync('/state/${BOT_NAME:?}/runtime-status.json').mtimeMs>60000)process.exit(1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+networks:
+  resident:
+    external: true
+    name: minecraft-agent-resident
+  model:
+    external: true
+    name: minecraft-agent-model

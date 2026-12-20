@@ -1,0 +1,53 @@
+# syntax=docker/dockerfile:1
+ARG NODE_IMAGE=node@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205
+FROM ${NODE_IMAGE} AS build
+# Native toolchain for the screenshot renderer (headless-gl and node-canvas, built from source).
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates \
+    build-essential python3 python-is-python3 pkg-config libxi-dev libglu1-mesa-dev libglew-dev \
+    libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev && rm -rf /var/lib/apt/lists/*
+WORKDIR /pilot
+COPY resident/native-lock.json resident/native-mineflayer.patch resident/bootstrap-native.sh /pilot/resident/
+RUN sh /pilot/resident/bootstrap-native.sh
+COPY harness/package.json harness/package-lock.json /pilot/harness/
+COPY harness/patches/ /pilot/harness/patches/
+COPY harness/src/vision/patches/ /pilot/harness/src/vision/patches/
+RUN set -eu; \
+    cd /pilot/stack/mineflayer; npm ci --ignore-scripts --no-audit --no-fund; \
+    cd /pilot/harness; npm ci --ignore-scripts --no-audit --no-fund; \
+    ./node_modules/.bin/patch-package; \
+    npm rebuild gl canvas --build-from-source --foreground-scripts --no-audit --no-fund; \
+    ./node_modules/.bin/patch-package --patch-dir src/vision/patches; \
+    ln -s ../harness/node_modules /pilot/stack/node_modules; \
+    rm -rf /pilot/stack/mineflayer/node_modules/vec3; \
+    ln -s ../../../harness/node_modules/vec3 /pilot/stack/mineflayer/node_modules/vec3
+COPY harness/bin/ /pilot/harness/bin/
+COPY harness/src/ /pilot/harness/src/
+COPY harness/LICENSE harness/THIRD_PARTY_NOTICES.md /pilot/harness/
+
+FROM ${NODE_IMAGE} AS resident
+# Runtime libraries for the screenshot renderer and a private virtual display.
+RUN apt-get update && apt-get install -y --no-install-recommends xvfb libgl1 libgl1-mesa-dri libglx-mesa0 \
+    libxi6 libglu1-mesa libglew2.2 libcairo2 libpango-1.0-0 libpangocairo-1.0-0 libjpeg62-turbo libgif7 \
+    librsvg2-2 && rm -rf /var/lib/apt/lists/*
+COPY --chmod=755 resident/entrypoint.sh /usr/local/bin/pantrybot-entrypoint
+COPY --from=build --chown=996:988 /pilot/stack /pilot/stack
+COPY --from=build --chown=996:988 /pilot/harness /pilot/harness
+WORKDIR /pilot/harness
+USER 996:988
+ENV HOME=/tmp
+ENTRYPOINT ["pantrybot-entrypoint"]
+CMD ["--config", "/config/agent.json"]
+
+# Explicit opt-in test image; run it with docker run --init, not as a Dockerfile RUN
+# (the build daemon's PID 1 cannot reap the test runner's spawned subprocesses).
+FROM resident AS verify
+USER 0
+RUN apt-get update && apt-get install -y --no-install-recommends python3 curl && rm -rf /var/lib/apt/lists/*
+USER 996:988
+COPY --chown=996:988 resident/agent.json /pilot/resident/agent.json
+COPY --chown=996:988 harness/test/ /pilot/harness/test/
+COPY --chown=996:988 harness/scripts/ /pilot/harness/scripts/
+COPY --chown=996:988 harness/examples/ /pilot/harness/examples/
+COPY --chown=996:988 harness/eslint.config.js harness/.prettierignore harness/.prettierrc.json /pilot/harness/
+COPY --chown=996:988 observability/test_ui.cjs /pilot/observability/test_ui.cjs
+COPY --chown=996:988 observability/web/app.js /pilot/observability/web/app.js

@@ -1,0 +1,156 @@
+diff --git a/lib/plugins/entities.js b/lib/plugins/entities.js
+index da63c0f..9528b92 100644
+--- a/lib/plugins/entities.js
++++ b/lib/plugins/entities.js
+@@ -37,6 +37,14 @@ const entityStatusEvents = {
+ }
+ 
+ function inject (bot) {
++  const velocityIsLpVec3 = bot.registry.protocol.play.toClient.types.packet_entity_velocity?.[1]
++    ?.some(field => field.name === 'velocity' && field.type === 'lpVec3')
++  const packetVelocity = packet => {
++    const v = packet.velocity
++      ? new Vec3(packet.velocity.x, packet.velocity.y, packet.velocity.z)
++      : new Vec3(packet.velocityX, packet.velocityY, packet.velocityZ)
++    return velocityIsLpVec3 && packet.velocity ? v : conv.fromNotchVelocity(v)
++  }
+   const { mobs } = bot.registry
+   const Entity = require('prismarine-entity')(bot.version)
+   const Item = require('prismarine-item')(bot.version)
+@@ -246,7 +254,7 @@ function inject (bot) {
+       : addNewNonPlayer(packet.entityId, packet.objectUUID, packet.type, packet)
+     // 1.8 omits velocity when objectData is 0
+     if (packet.velocity) {
+-      entity.velocity.update(conv.fromNotchVelocity(new Vec3(packet.velocity.x, packet.velocity.y, packet.velocity.z)))
++      entity.velocity.update(packetVelocity(packet))
+     }
+     bot.emit('entitySpawn', entity)
+   })
+@@ -289,8 +297,7 @@ function inject (bot) {
+     entity.yaw = conv.fromNotchianYawByte(packet.yaw)
+     entity.pitch = conv.fromNotchianPitchByte(packet.pitch)
+     entity.headPitch = conv.fromNotchianPitchByte(packet.headPitch)
+-    const notchVel = new Vec3(packet.velocity.x, packet.velocity.y, packet.velocity.z)
+-    entity.velocity.update(conv.fromNotchVelocity(notchVel))
++    entity.velocity.update(packetVelocity(packet))
+     entity.metadata = parseMetadata(packet.metadata, entity.metadata)
+ 
+     bot.emit('entitySpawn', entity)
+@@ -299,8 +306,7 @@ function inject (bot) {
+   bot._client.on('entity_velocity', (packet) => {
+     // entity velocity
+     const entity = fetchEntity(packet.entityId)
+-    const notchVel = new Vec3(packet.velocity.x, packet.velocity.y, packet.velocity.z)
+-    entity.velocity.update(conv.fromNotchVelocity(notchVel))
++    entity.velocity.update(packetVelocity(packet))
+   })
+ 
+   bot._client.on('entity_destroy', (packet) => {
+@@ -878,10 +884,11 @@ function inject (bot) {
+   }
+ 
+   function attack (target, swing = true) {
+-    // 26.1+: attack has its own packet and must be sent after the arm swing.
++    // 26.1+: attack has its own packet. Send it before the swing, as the vanilla client does: on 26.3 the
++    // swing (punch) packet resets the attack cooldown, so swinging first cut every hit to a fifth of its damage.
+     if (bot.supportFeature('attackUsesOwnPacket')) {
+-      if (swing) swingArm()
+       bot._client.write('attack', { entityId: target.id })
++      if (swing) swingArm()
+       return
+     }
+     // arm animation comes before the use_entity packet on 1.8
+diff --git a/lib/plugins/inventory.js b/lib/plugins/inventory.js
+index 9001533..5f51b86 100644
+--- a/lib/plugins/inventory.js
++++ b/lib/plugins/inventory.js
+@@ -30,11 +30,17 @@ function inject (bot, { hideErrors }) {
+   let sequence = 0
+ 
+   let nextActionNumber = 0 // < 1.17
+-  let stateId = -1
++  const stateIds = new Map()
+   if (bot.supportFeature('stateIdUsed')) {
+-    const listener = packet => { stateId = packet.stateId }
++    const listener = packet => {
++      const id = packet.windowId === -1 || packet.windowId === -2 ? (bot.currentWindow?.id ?? 0) : packet.windowId
++      if (id !== 0 && id !== bot.currentWindow?.id) return
++      stateIds.set(id, packet.stateId)
++    }
+     bot._client.on('window_items', listener)
+     bot._client.on('set_slot', listener)
++    bot._client.on('open_window', packet => { stateIds.delete(packet.windowId) })
++    bot._client.on('open_horse_window', packet => { stateIds.delete(packet.windowId) })
+   }
+   const windowClickQueue = []
+   let windowItems
+@@ -144,7 +150,8 @@ function inject (bot, { hideErrors }) {
+ 
+   function deactivateItem () {
+     const body = {
+-      status: 5,
++      // 26.3 inserts CHANGE_DESTROY_DIRECTION at 1: 5 now drops a held item.
++      status: bot.version === '26.3' ? 6 : 5,
+       location: new Vec3(0, 0, 0),
+       face: 5
+     }
+@@ -553,6 +560,7 @@ function inject (bot, { hideErrors }) {
+     bot._client.write('close_window', {
+       windowId: window.id
+     })
++    if (window.id !== 0) stateIds.delete(window.id)
+     copyInventory(window)
+     lastClosedWindow = window
+     bot.currentWindow = null
+@@ -761,7 +769,7 @@ function inject (bot, { hideErrors }) {
+       }
+       bot._client.write('window_click', {
+         windowId: window.id,
+-        stateId,
++        stateId: stateIds.get(window.id) ?? -1,
+         slot,
+         mouseButton,
+         mode,
+@@ -879,6 +887,9 @@ function inject (bot, { hideErrors }) {
+         const item = Item.fromNotch(windowItems.items[i])
+         window.updateSlot(i, item)
+       }
++      if (windowItems.trustedStateId && Number.isInteger(windowItems.stateId)) {
++        stateIds.set(window.id, windowItems.stateId)
++      }
+       // consume the buffer so a later window reusing this id cannot open
+       // with stale contents
+       windowItems = null
+@@ -904,13 +915,19 @@ function inject (bot, { hideErrors }) {
+   bot._client.on('close_window', (packet) => {
+     // close window
+     const oldWindow = bot.currentWindow
++    if (oldWindow && oldWindow.id !== 0) stateIds.delete(oldWindow.id)
++    lastClosedWindow = oldWindow
+     bot.currentWindow = null
+     bot.emit('windowClose', oldWindow)
+   })
+   // Window ids restart with the player entity, so a later window can reuse
+   // the closed one's id and its early sync must not be taken for a trailing one.
+-  bot._client.on('respawn', () => { lastClosedWindow = null })
++  bot._client.on('respawn', () => {
++    stateIds.clear()
++    lastClosedWindow = null
++  })
+   bot._client.on('login', () => {
++    stateIds.clear()
+     lastClosedWindow = null
+     // close window when switch subserver
+     windowItems = null
+@@ -984,7 +1001,10 @@ function inject (bot, { hideErrors }) {
+       // windows send window_items before open_window, and their id can
+       // collide with lastClosedWindow's because a respawn replaces the
+       // server-side player entity and restarts its window id counter.
+-      windowItems = packet
++      windowItems = {
++        ...packet,
++        trustedStateId: !lastClosedWindow || packet.windowId !== lastClosedWindow.id
++      }
+       // Trailing sync for a window we already closed client-side — apply
+       // its player-inventory region (see the set_slot handler). The item
+       // count identifies the window shape: an early sync for a different

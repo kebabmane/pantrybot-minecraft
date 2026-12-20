@@ -1,0 +1,10 @@
+FROM python@sha256:e32be0e55814a08977501ca863271d9bd02443710db8f2afaf8372e2c4508530
+COPY --chown=996:988 luna-broker/broker.py luna-broker/test_broker.py luna-broker/test_adaptive.py luna-broker/test_observability.py /work/relay/
+COPY --chown=996:988 resident/credential_snapshot.py resident/auth_resolver_launch.py resident/test_credential_snapshot.py resident/test_auth_resolver_launch.py /work/auth/
+COPY --chown=996:988 observability/server.py observability/companion.py observability/pricing.py observability/test_pricing.py observability/test_server.py observability/test_companion.py /work/observability/
+COPY --chown=996:988 observability/web/ /work/observability/web/
+COPY --chown=996:988 resident/agent.json /work/resident/agent.json
+USER 996:988
+ENV PYTHONDONTWRITEBYTECODE=1
+WORKDIR /work
+CMD ["sh", "-ec", "cd /work/relay && python -m unittest -v && cd /work/auth && python -m unittest -v && cd /work/observability && python -m unittest -v"]

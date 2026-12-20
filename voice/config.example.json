@@ -1,0 +1,12 @@
+{
+  "host": "mumble.example.com",
+  "port": 64738,
+  "username": "PantryBot",
+  "channel": [],
+  "users": {"1": "MinecraftName"},
+  "transcription_model": "gpt-transcribe",
+  "speech_model": "gpt-4o-mini-tts",
+  "voice": "cedar",
+  "input_seconds_per_hour": 1200,
+  "output_characters_per_hour": 12000
+}

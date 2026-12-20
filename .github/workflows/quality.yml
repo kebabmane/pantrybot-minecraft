@@ -1,0 +1,43 @@
+name: Minecraft quality
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: minecraft-family-helper-ci
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify clean isolated images
+        run: make test
+      - name: Build the resident runtime
+        run: make build
+      - name: Check actual packaged model and native protocol
+        run: >-
+          docker run --rm --init --network none --read-only --user 996:988
+          --cap-drop ALL --security-opt no-new-privileges
+          --memory 512m --memory-swap 512m --cpus 1 --pids-limit 64
+          --tmpfs /tmp:rw,nosuid,nodev,size=32m
+          --entrypoint node local/minecraft-agent-resident:candidate
+          --input-type=module -e 'await import("./src/model/session.js"); const {default:data}=await import("minecraft-data"); if(data("26.3").version.version!==777)process.exit(1); console.log("Packaged model imports and native protocol 777 verified");'
+      - name: Check the packaged screenshot renderer draws a frame
+        run: >-
+          docker run --rm --init --network none --read-only --user 996:988
+          --cap-drop ALL --security-opt no-new-privileges
+          --memory 1g --memory-swap 1g --cpus 1 --pids-limit 64
+          --tmpfs /tmp:rw,nosuid,nodev,size=64m
+          --entrypoint sh local/minecraft-agent-resident:candidate -ec
+          'Xvfb :99 -screen 0 1024x768x24 -nolisten tcp >/dev/null 2>&1 & i=0; while [ $i -lt 50 ] && [ ! -S /tmp/.X11-unix/X99 ]; do i=$((i+1)); sleep 0.1; done;
+          DISPLAY=:99 node --input-type=module -e "const {buildViewer,renderStill}=await import(\"./src/vision/render-core.js\"); const {renderVersionFor}=await import(\"./src/vision/render_compat.js\"); if(!renderVersionFor(\"26.3\"))process.exit(1); const s=buildViewer(64,64); await s.workersStopped; const j=renderStill(s,{pos:{x:0,y:70,z:0},pitch:0,yaw:0}); if(j.subarray(0,3).toString(\"hex\")!==\"ffd8ff\")process.exit(1); console.log(\"Screenshot renderer verified\"); process.exit(0)"'

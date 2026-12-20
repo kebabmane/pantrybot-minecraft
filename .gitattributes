@@ -1,0 +1,2 @@
+# Patch-file context blank lines intentionally contain a leading space.
+*.patch -whitespace

@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "minecraft_version": "26.3",
+  "protocol": 777,
+  "sources": [
+    {
+      "name": "minecraft-data",
+      "url": "https://github.com/Misty4119/minecraft-data.git",
+      "commit": "1d37505b338710f2f347aa00efaa48a054754b19"
+    },
+    {
+      "name": "mineflayer",
+      "url": "https://github.com/Misty4119/mineflayer.git",
+      "commit": "af53e8744eb46e1a56bf45c5b2b03f4bb8ed973d",
+      "patch": "native-mineflayer.patch"
+    },
+    {
+      "name": "node-minecraft-protocol",
+      "url": "https://github.com/Misty4119/node-minecraft-protocol.git",
+      "commit": "cc1bfca769d36e90f8941138c1f63144e55d3403"
+    },
+    {
+      "name": "prismarine-chunk",
+      "url": "https://github.com/Misty4119/prismarine-chunk.git",
+      "commit": "23149f443d08aa15c4d4ddc868dfd3536c7b6110"
+    },
+    {
+      "name": "prismarine-item",
+      "url": "https://github.com/Misty4119/prismarine-item.git",
+      "commit": "9c3c7ab88aab28072a0222b9bfa599e516fcbaf9"
+    },
+    {
+      "name": "prismarine-physics",
+      "url": "https://github.com/Misty4119/prismarine-physics.git",
+      "commit": "0e9d8c5f0876fcfab37443aa39de58c26ca319fe"
+    }
+  ]
+}

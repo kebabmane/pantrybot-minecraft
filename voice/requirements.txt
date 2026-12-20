@@ -1,0 +1,6 @@
+# PyMumble 1.7 source snapshot, including voice targets and bot identification.
+https://codeload.github.com/azlux/pymumble/tar.gz/8755c7d41b8f1f91402a6218c413121b64bdce33#sha256=0c9b5f1b4894cbff2e263ac4d59e3e32f2822f776e908a0dc65a1e960484b2bf
+opuslib==3.0.1
+protobuf==3.20.3
+audioop-lts==0.2.2; python_version >= '3.13'
+webrtcvad-wheels==2.0.14.post1

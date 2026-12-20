@@ -1,0 +1,33 @@
+# This Dockerfile has its own minimal context; never send local worlds, auth, state or caches.
+**
+!Dockerfile.resident
+!resident/
+!resident/native-lock.json
+!resident/native-mineflayer.patch
+!resident/bootstrap-native.sh
+!resident/entrypoint.sh
+!resident/agent.json
+!harness/
+!harness/package.json
+!harness/package-lock.json
+!harness/patches/
+!harness/patches/**
+!harness/bin/
+!harness/bin/**
+!harness/src/
+!harness/src/**
+!harness/test/
+!harness/test/**
+!harness/LICENSE
+!harness/THIRD_PARTY_NOTICES.md
+!harness/eslint.config.js
+!harness/.prettierignore
+!harness/.prettierrc.json
+# Explicit deny rules override any future accidental descendant inclusion.
+**/.git
+**/.hermes
+**/node_modules
+**/.env
+**/.env.*
+**/pilot-*
+**/test/server
